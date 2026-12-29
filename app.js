@@ -115,14 +115,32 @@ function countUp(el, to, ms) {
 
 function result(quiz, answers, r) {
   const L = ["أ","ب","جـ","د"];
+  const wrong = Array.isArray(r.wrong) ? r.wrong : [];
   app.innerHTML = `<div class="card result-card"><p class="eyebrow">نتيجتك</p><p class="score-label">${esc(quiz.title)}</p><div class="score"><span id="scoreNum">٠</span><small> / ${AR(r.total)}</small></div>
   <div class="score-bar"><span id="scoreBar"></span></div>
-  <p class="result-note">${r.correct ? "هذه مراجعة إجاباتك، مع الإجابات الصحيحة أدناه." : "تم حفظ علامتك. تظهر الإجابات الصحيحة بعد المحاولة الثالثة."}</p>
-  <div class="actions"><button class="btn main" id="back">العودة للاختبارات</button></div></div>` +
-  (r.correct ? `<p class="review-head">مراجعة الإجابات</p><div class="questions">` + quiz.questions.map((q, i) => `<fieldset><legend><span class="q-num">${AR(i+1)}</span>${q.q}</legend>${q.img ? `<div class="qfig"><img src="${q.img}" alt="شكل السؤال" loading="lazy"></div>` : ""}<div class="opts">${q.o.map((o, j) => `<label class="${j===r.correct[i]?"ok":j===answers[i]?"no":""}"><span>${L[j]}) ${o}${j===r.correct[i]?" ✓":j===answers[i]?" ✗":""}</span></label>`).join("")}</div></fieldset>`).join("") + `</div>` : "");
+  <p class="result-note">${r.correct ? "هذه نتيجتك. اضغط «إظهار الأخطاء» لمراجعة الأسئلة التي أخطأت فيها مع الإجابات الصحيحة." : `تم حفظ علامتك (المحاولة ${AR(r.attempt)} من ${AR(r.max)}). اضغط «إظهار الأخطاء» لمراجعة أسئلتك؛ وتظهر الإجابات الصحيحة بعد المحاولة الثالثة.`}</p>
+  <div class="actions">${wrong.length ? `<button class="btn main" id="showErr">إظهار الأخطاء (${AR(wrong.length)})</button>` : ""}<button class="btn" id="back">العودة للاختبارات</button></div>
+  <div id="errBox"></div></div>`;
   $("#back").onclick = home;
   scrollTo(0, 0);
   countUp($("#scoreNum"), r.score, 700);
   requestAnimationFrame(() => { const b = $("#scoreBar"); if (b) b.style.width = (r.total ? Math.round(r.score / r.total * 100) : 0) + "%"; });
+  const btn = $("#showErr");
+  if (btn) btn.onclick = () => {
+    const box = $("#errBox");
+    if (box.dataset.open === "1") { box.innerHTML = ""; box.dataset.open = "0"; btn.textContent = `إظهار الأخطاء (${AR(wrong.length)})`; return; }
+    box.dataset.open = "1";
+    btn.textContent = "إخفاء الأخطاء";
+    const head = r.correct ? "مراجعة الأخطاء مع الإجابات الصحيحة" : "مراجعة الأخطاء";
+    box.innerHTML = `<p class="review-head">${head}</p><div class="questions">` + wrong.map(i => {
+      const q = quiz.questions[i];
+      return `<fieldset><legend><span class="q-num">${AR(i+1)}</span>${q.q}</legend>${q.img ? `<div class="qfig"><img src="${q.img}" alt="شكل السؤال" loading="lazy"></div>` : ""}<div class="opts">${q.o.map((o, j) => {
+        const ok = r.correct ? j === r.correct[i] : false;
+        const mine = j === answers[i];
+        return `<label class="${ok ? "ok" : mine ? "no" : ""}"><span>${L[j]}) ${o}${ok ? " ✓" : mine ? " ✗ (إجابتك)" : ""}</span></label>`;
+      }).join("")}</div></fieldset>`;
+    }).join("") + `</div>`;
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 }
 home();
